@@ -1,0 +1,11 @@
+{
+  "name": "tern-material-icons",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "bun generate.mjs"
+  },
+  "devDependencies": {
+    "material-icon-theme": "5.41.0"
+  }
+}

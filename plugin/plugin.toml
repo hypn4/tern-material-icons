@@ -1,0 +1,7 @@
+schema = 1
+id = "material-icons"
+name = "Material Icons"
+version = "0.1.0"
+description = "Material Icon Theme's colored file and folder icons in the Files pane."
+icon = "folder"
+window = "window.luau"

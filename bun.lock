@@ -1,0 +1,17 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "tern-material-icons",
+      "devDependencies": {
+        "material-icon-theme": "5.41.0",
+      },
+    },
+  },
+  "packages": {
+    "chroma-js": ["chroma-js@3.3.0", "", {}, "sha512-afEEP0zHO4dxwrqTllKSFWs83+u+htEsmyvSe8IPjKjrfy3qmNk+vpWAdpbA2fJa14LTgkGyemC74J6v3HSUZA=="],
+
+    "material-icon-theme": ["material-icon-theme@5.41.0", "", { "dependencies": { "chroma-js": "^3.3.0" } }, "sha512-IRjOqhhqX0ELmXCVMvNcnLmvE/ARlSTfTF7OtiFQWQSMcD9F0uZSZY/5og+CphDZaIbifITHpNIOldiev7/NYw=="],
+  }
+}

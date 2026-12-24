@@ -1,0 +1,72 @@
+# Keeps the icons at the latest Material Icon Theme: when npm has a newer one, writes
+# plugin/ again, commits it and publishes a release. A run that fails before the push
+# publishes nothing; after one that fails between push and release, the next run
+# creates the missing release.
+name: Update icons
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-icons
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # git-cliff reads the commits since the last tag
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: Update and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Seconds. The theme often fixes a release a day later: wait for that one.
+          MIN_AGE: 259200
+        run: |
+          theme() { jq -r '.devDependencies["material-icon-theme"]' package.json; }
+          cliff() { bunx git-cliff@2.14.2 "$@"; }
+          notes() { cliff --latest > "$RUNNER_TEMP/notes.md"; }
+          release() { gh release create "$1" --verify-tag --title "$1" --notes-file "$RUNNER_TEMP/notes.md"; }
+
+          tag=$(git describe --tags --abbrev=0)
+          if ! gh release view "$tag" > /dev/null; then
+            notes
+            release "$tag"
+          fi
+
+          old=$(theme)
+          bun add --dev --exact --minimum-release-age="$MIN_AGE" material-icon-theme@latest
+          new=$(theme)
+          if [ "$(printf '%s\n' "$old" "$new" | sort -V | tail -n 1)" = "$old" ]; then
+            echo "Nothing newer than Material Icon Theme $old."
+            exit
+          fi
+
+          bun run generate
+          git add package.json bun.lock plugin
+          if git diff --cached --quiet -- plugin; then
+            echo "Material Icon Theme $new has the same icons as $old."
+            exit
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "feat: update Material Icon Theme to $new"
+          version=$(cliff --bumped-version)
+          sed -i "s/^version = .*/version = \"${version#v}\"/" plugin/plugin.toml
+          git commit -m "chore(release): $version" plugin/plugin.toml
+          git tag -a "$version" -m "$version"
+          notes
+          git push --atomic origin HEAD:main "$version"
+          release "$version"
